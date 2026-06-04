@@ -28,19 +28,11 @@ esp_err_t status_led_init(void);
  * naming each in the log. Lets a human calibrate the similar yellow/orange. */
 void status_led_selftest(void);
 
-/* Set the LED to the colour mapped to the given Thread role.
- * No-op while a manual override is active (see status_led_manual). */
+/* Set the LED to the colour mapped to the given Thread role. */
 void status_led_set_role(otDeviceRole role);
 
-/* Raw colour set. No-op while a manual override is active. */
+/* Raw colour set (used for the MQTT-connected green indication). */
 void status_led_set_color(uint8_t r, uint8_t g, uint8_t b);
-
-/* Manual override: force the LED on (white) or off, ignoring role/status updates
- * until status_led_auto() is called. Driven by the MQTT "led" command. */
-void status_led_manual(bool on);
-
-/* Leave manual override; subsequent role/status updates take effect again. */
-void status_led_auto(void);
 
 #ifdef __cplusplus
 }

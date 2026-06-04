@@ -26,6 +26,7 @@
 #include "openthread/link.h"
 #include "openthread/thread.h"
 
+#include "ext_led.h"
 #include "status_led.h"
 
 /* --- Deployment config (web provisioning replaces these in Phase 7) --- */
@@ -181,19 +182,15 @@ static void handle_command(const char *data, int len)
         return;
     }
     if (memmem(data, len, "\"led\"", 5)) {
-        /* {"cmd":"led","on":true|false}  or  {"cmd":"led","auto":true} */
-        if (memmem(data, len, "auto", 4)) {
-            status_led_auto();
-            status_led_set_color(0, 30, 0); /* connected -> green status resumes */
-            ESP_LOGI(TAG, "cmd: led -> auto (status)");
-        } else if (memmem(data, len, "false", 5)) {
-            status_led_manual(false);
+        /* External LED on GPIO25: {"cmd":"led","on":true|false} */
+        if (memmem(data, len, "false", 5)) {
+            ext_led_set(false);
             ESP_LOGI(TAG, "cmd: led -> off");
         } else if (memmem(data, len, "true", 4)) {
-            status_led_manual(true);
+            ext_led_set(true);
             ESP_LOGI(TAG, "cmd: led -> on");
         } else {
-            ESP_LOGW(TAG, "cmd: led needs on:true/false or auto");
+            ESP_LOGW(TAG, "cmd: led needs on:true/false");
         }
         return;
     }

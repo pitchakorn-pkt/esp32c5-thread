@@ -25,6 +25,7 @@
 #include "esp_openthread_types.h"
 #include "esp_ot_config.h"
 #include "ot_examples_common.h"
+#include "ext_led.h"
 #include "mqtt_app.h"
 #include "sht40.h"
 #include "status_led.h"
@@ -92,6 +93,7 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_vfs_eventfd_register(&eventfd_config));
 
     status_led_init();
+    ext_led_init(); // external LED on GPIO25 (MQTT-controlled)
 #if STATUS_LED_SELFTEST
     status_led_selftest(); // LED calibration aid; off by default (delays boot)
 #endif

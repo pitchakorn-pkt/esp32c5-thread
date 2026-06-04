@@ -13,16 +13,6 @@
 
 static const char *TAG = "status_led";
 static led_strip_handle_t s_strip = NULL;
-static bool s_manual = false; /* true = MQTT "led" override active; ignore role/status */
-
-static void led_write(uint8_t r, uint8_t g, uint8_t b)
-{
-    if (s_strip == NULL) {
-        return;
-    }
-    led_strip_set_pixel(s_strip, 0, r, g, b);
-    led_strip_refresh(s_strip);
-}
 
 esp_err_t status_led_init(void)
 {
@@ -73,23 +63,11 @@ void status_led_selftest(void)
 
 void status_led_set_color(uint8_t r, uint8_t g, uint8_t b)
 {
-    if (s_manual) {
-        return; /* manual override wins until status_led_auto() */
+    if (s_strip == NULL) {
+        return;
     }
-    led_write(r, g, b);
-}
-
-void status_led_manual(bool on)
-{
-    s_manual = true;
-    led_write(on ? 40 : 0, on ? 40 : 0, on ? 40 : 0); /* white on / off */
-    ESP_LOGI(TAG, "manual override: LED %s", on ? "ON" : "OFF");
-}
-
-void status_led_auto(void)
-{
-    s_manual = false;
-    ESP_LOGI(TAG, "manual override cleared (back to status colours)");
+    led_strip_set_pixel(s_strip, 0, r, g, b);
+    led_strip_refresh(s_strip);
 }
 
 void status_led_set_role(otDeviceRole role)
