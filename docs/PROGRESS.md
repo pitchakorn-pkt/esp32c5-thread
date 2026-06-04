@@ -21,8 +21,8 @@
 | Phase | งาน | สถานะ | Commit |
 |---|---|---|---|
 | — | repo init + CLAUDE.md + PROGRESS.md | ✅ done | `chore: init` |
-| 0 | Skeleton ot_cli (esp32c5) + EUI64, build+flash | 🚧 in progress | — |
-| 1 | ot_task + Join (Joiner/PSKd) + extpanid validation | ⬜ todo | — |
+| 0 | Skeleton ot_cli (esp32c5) + EUI64, build+flash | ✅ [VERIFIED] | `phase-0` |
+| 1 | ot_task + Join (Joiner/PSKd) + extpanid validation + **clear stale NVS dataset ก่อน join** | 🚧 next | — |
 | 2 | Auto-rejoin จาก NVS | ⬜ todo | — |
 | 3 | led_task + status LED (GPIO27) | ⬜ todo | — |
 | 4 | sensor_publish_task + SHT40 (I2C 6/7) | ⬜ todo | — |
@@ -46,4 +46,15 @@
 
 ## Open items / blockers
 
-- (none ตอนนี้) — Phase 1 จะ join จริงต้องมี OTBR_L เปิด commissioner + joiner add EUI64/PSKd `THREAD12`.
+- **Stale NVS dataset:** boot Phase 0 พบ OT NetworkInfo เก่าค้างใน NVS (เหลือจากโปรเจค esp32c5_ot_cli)
+  → เจ้าของสั่ง **clear ตอนต้น Phase 1** ก่อน join (CLI `factoryreset` / code clear).
+- Phase 1 join จริงต้องมี **OTBR_L เปิด commissioner + `commissioner joiner add d0cf13feffe36a2c THREAD12`**.
+
+## Phase 0 evidence (2026-06-04)
+
+```
+app_init: Project name: esp32c5_thread / ESP-IDF: v6.0.1
+cpu_start: GPIO 12 and 11 are used as console UART I/O pins
+esp32c5>                                  (ot-cli prompt)
+c5_thread: EUI64=d0cf13feffe36a2c role=disabled
+```
