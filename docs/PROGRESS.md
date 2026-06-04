@@ -50,6 +50,9 @@
 
 ## Open items / blockers
 
+- **2026-06-04** broker เปลี่ยนเป็น **EMQX `mqtt://5.223.80.173:1884`** (test/test) — verified end-to-end (mosquitto_sub เห็น payload).
+- **เฝ้าดู:** เห็น `temp_c/rh_pct: null` เป็นบางครั้ง (SHT40 read fail เป็นครั้งคราว) — ถ้าถี่ขึ้นค่อยใส่ retry-on-NACK (Phase 8).
+
 - **Phase 1 join ทุกครั้ง** ต้องมี OTBR_L: `commissioner start` + `commissioner joiner add d0cf13feffe36a2c THREAD12 600`
   (commissioner/joiner เป็น state ชั่วคราว/มี timeout — "OTBR up" ไม่พอ). อาการ `NotFound` = commissioner ยังไม่ active.
 - **RF neighbors (2026-06-04 discover):**

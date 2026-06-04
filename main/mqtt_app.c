@@ -30,10 +30,10 @@
 #include "status_led.h"
 
 /* --- Deployment config (web provisioning replaces these in Phase 7) --- */
-#define MQTT_BROKER_URI  "mqtt://116.204.182.77"
-#define MQTT_PORT        1883
-#define MQTT_USERNAME    "pupapump"
-#define MQTT_PASSWORD    "@PuPaPump"
+#define MQTT_BROKER_URI  "mqtt://5.223.80.173"
+#define MQTT_PORT        1884
+#define MQTT_USERNAME    "test"
+#define MQTT_PASSWORD    "test"
 #define MQTT_TOPIC_BASE   "esp32c5/data/aa" /* pub topic = esp32c5/data/aa/<eui64> */
 #define MQTT_TOPIC_SUB    "esp32c5/cmd/#"   /* subscribe (wildcard: cmd + subtopics) */
 #define MQTT_TOPIC_CMD    "esp32c5/cmd"     /* prefix that marks a command message */
