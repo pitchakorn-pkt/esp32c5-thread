@@ -33,8 +33,9 @@
 #define MQTT_PORT        1883
 #define MQTT_USERNAME    "pupapump"
 #define MQTT_PASSWORD    "@PuPaPump"
-#define MQTT_TOPIC_BASE  "esp32c5/data/aa" /* pub topic = esp32c5/data/aa/<eui64> */
-#define MQTT_TOPIC_SUB   "esp32c5/cmd"     /* CMD topic (Phase 6) */
+#define MQTT_TOPIC_BASE   "esp32c5/data/aa" /* pub topic = esp32c5/data/aa/<eui64> */
+#define MQTT_TOPIC_SUB    "esp32c5/cmd/#"   /* subscribe (wildcard: cmd + subtopics) */
+#define MQTT_TOPIC_CMD    "esp32c5/cmd"     /* prefix that marks a command message */
 #define ATTACH_POLL_US    (3LL * 1000 * 1000)
 
 /*
@@ -223,8 +224,11 @@ static void mqtt_event_handler(void *args, esp_event_base_t base,
     case MQTT_EVENT_DATA:
         ESP_LOGI(TAG, "RX [%.*s] %.*s", event->topic_len, event->topic,
                  event->data_len, event->data);
-        if (event->topic_len == (int)strlen(MQTT_TOPIC_SUB) &&
-            memcmp(event->topic, MQTT_TOPIC_SUB, event->topic_len) == 0) {
+        /* Wildcard sub: any topic under esp32c5/cmd[/...] is a command. The
+         * subtopic (e.g. esp32c5/cmd/led) is available in event->topic for
+         * future per-subtopic routing (LED on/off, etc.). */
+        if (event->topic_len >= (int)strlen(MQTT_TOPIC_CMD) &&
+            memcmp(event->topic, MQTT_TOPIC_CMD, strlen(MQTT_TOPIC_CMD)) == 0) {
             handle_command(event->data, event->data_len);
         }
         break;
