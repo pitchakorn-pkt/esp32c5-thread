@@ -1,0 +1,13 @@
+# ESP-IDF build artifacts
+/build/
+sdkconfig
+sdkconfig.old
+sdkconfig.ci
+
+# macOS
+.DS_Store
+
+# editor
+*.swp
+*~
+.vscode/
