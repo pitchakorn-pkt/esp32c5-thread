@@ -22,8 +22,8 @@
 |---|---|---|---|
 | — | repo init + CLAUDE.md + PROGRESS.md | ✅ done | `chore: init` |
 | 0 | Skeleton ot_cli (esp32c5) + EUI64, build+flash | ✅ [VERIFIED] | `phase-0` |
-| 1 | ot_task + Join (Joiner/PSKd) + extpanid validation + **clear stale NVS dataset ก่อน join** | 🚧 next | — |
-| 2 | Auto-rejoin จาก NVS | ⬜ todo | — |
+| 1 | Join (Joiner/PSKd) + extpanid validation + clear stale NVS ก่อน join | ✅ [VERIFIED] | `phase-1` |
+| 2 | Auto-rejoin จาก NVS (THREAD_FORCE_CLEAR 1→0, persist + rejoin) | 🚧 next | — |
 | 3 | led_task + status LED (GPIO27) | ⬜ todo | — |
 | 4 | sensor_publish_task + SHT40 (I2C 6/7) | ⬜ todo | — |
 | 5 | MQTT over NAT64 connect + publish | ⬜ todo | — |
@@ -46,9 +46,25 @@
 
 ## Open items / blockers
 
-- **Stale NVS dataset:** boot Phase 0 พบ OT NetworkInfo เก่าค้างใน NVS (เหลือจากโปรเจค esp32c5_ot_cli)
-  → เจ้าของสั่ง **clear ตอนต้น Phase 1** ก่อน join (CLI `factoryreset` / code clear).
-- Phase 1 join จริงต้องมี **OTBR_L เปิด commissioner + `commissioner joiner add d0cf13feffe36a2c THREAD12`**.
+- **Phase 1 join ทุกครั้ง** ต้องมี OTBR_L: `commissioner start` + `commissioner joiner add d0cf13feffe36a2c THREAD12 600`
+  (commissioner/joiner เป็น state ชั่วคราว/มี timeout — "OTBR up" ไม่พอ). อาการ `NotFound` = commissioner ยังไม่ active.
+- **RF neighbors (2026-06-04 discover):**
+  - `OpenThread-8879` extpanid `10adf4da3d0ec446` ch25 = **OTBR_L เป้าหมาย** ✅
+  - `ESP-BR-B404` extpanid `209523f9264f48a4` ch23 (-34dBm แรง) = **BR เพื่อนบ้าน ห้าม join** — extpanid validation กรองให้แล้ว
+  - rogue `dead00beef00cafe` **หายไปแล้ว** (ไม่โผล่ใน discover). หมายเหตุ: `ot extpanid` คืน `dead00beef00cafe`
+    หลัง clear NVS = ค่า *default ของ OpenThread* ในหน่วยความจำเปล่า ไม่ใช่ network จริง.
+
+## Phase 1 evidence (2026-06-04)
+
+```
+thread_join: cleared stale persistent info: OK
+thread_join: starting joiner (PSKd=THREAD12)
+thread_join: joiner success — enabling Thread
+Mle: Role detached -> child   (RLOC16 f001)
+thread_join: role -> child
+thread_join: extpanid OK (10adf4da3d0ec446) — attached to target OTBR_L
+thread_join: router-eligible=false: OK
+```
 
 ## Phase 0 evidence (2026-06-04)
 

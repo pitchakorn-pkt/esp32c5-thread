@@ -20,6 +20,8 @@ CONFIG_MBEDTLS_ECJPAKE_C=y
 CONFIG_OPENTHREAD_ENABLED=y
 CONFIG_OPENTHREAD_CLI=y
 CONFIG_OPENTHREAD_BORDER_ROUTER=n
+# Phase 1: device joins via the Thread commissioning protocol (Joiner + PSKd).
+CONFIG_OPENTHREAD_JOINER=y
 CONFIG_OPENTHREAD_DNS64_CLIENT=y
 CONFIG_OPENTHREAD_TASK_SIZE=10240
 # Phase 0: keep network stopped (role=disabled). Explicit join comes in Phase 1.

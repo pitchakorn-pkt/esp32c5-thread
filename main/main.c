@@ -25,6 +25,7 @@
 #include "esp_openthread_types.h"
 #include "esp_ot_config.h"
 #include "ot_examples_common.h"
+#include "thread_join.h"
 
 #include "openthread/instance.h"
 #include "openthread/link.h"
@@ -85,5 +86,8 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_openthread_start(&config));
 
     log_device_identity();
-    ESP_LOGI(TAG, "Phase 0 skeleton up: OpenThread + CLI ready, network stopped");
+
+    // Phase 1: clear any stale dataset, then join the target network via Joiner/PSKd.
+    thread_join_start(true);
+    ESP_LOGI(TAG, "Phase 1: joiner started, waiting for commissioning + attach");
 }
