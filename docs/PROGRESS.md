@@ -29,7 +29,7 @@
 | 5 | MQTT over NAT64 connect + publish (เห็นใน MQTTX) | ✅ [VERIFIED] | `phase-5` |
 | 6 | CMD handler (sub **esp32c5/cmd/#**): reboot/device/status/read + **led on/off (ext LED GPIO25)** | ✅ [VERIFIED] | `phase-6` |
 | 7 | Web provisioning (SoftAP+captive portal) + button (re-provision/factory-reset) | ✅ [VERIFIED] | `phase-7` |
-| 8 | Hardening / polish | ⬜ todo | — |
+| 8 | Hardening: SHT40 retry-on-NACK (done) · เพิ่มได้อีก | 🚧 in progress | `phase-8` |
 
 สถานะ: ⬜ todo · 🚧 in progress · ✅ [VERIFIED] (เจ้าของทดสอบผ่าน)
 

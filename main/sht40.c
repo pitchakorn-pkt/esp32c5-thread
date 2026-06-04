@@ -72,12 +72,8 @@ bool sht40_present(void)
     return s_present;
 }
 
-esp_err_t sht40_read(float *temp_c, float *rh_pct)
+static esp_err_t sht40_measure_once(float *temp_c, float *rh_pct)
 {
-    if (!s_present || s_dev == NULL) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
     uint8_t cmd = SHT40_CMD_MEAS;
     esp_err_t err = i2c_master_transmit(s_dev, &cmd, 1, 100);
     if (err != ESP_OK) {
@@ -114,4 +110,27 @@ esp_err_t sht40_read(float *temp_c, float *rh_pct)
         *rh_pct = rh;
     }
     return ESP_OK;
+}
+
+esp_err_t sht40_read(float *temp_c, float *rh_pct)
+{
+    if (!s_present || s_dev == NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    /* Retry a couple times: a single I2C NACK/timeout (err 0x107/0x108) is
+     * usually transient — better one extra read than a null telemetry sample. */
+    const int max_attempts = 3;
+    esp_err_t err = ESP_FAIL;
+    for (int attempt = 1; attempt <= max_attempts; attempt++) {
+        err = sht40_measure_once(temp_c, rh_pct);
+        if (err == ESP_OK) {
+            if (attempt > 1) {
+                ESP_LOGW(TAG, "read OK on attempt %d", attempt);
+            }
+            return ESP_OK;
+        }
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    ESP_LOGW(TAG, "read failed after %d attempts: 0x%x", max_attempts, err);
+    return err;
 }
