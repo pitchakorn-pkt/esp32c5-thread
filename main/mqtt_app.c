@@ -180,6 +180,23 @@ static void handle_command(const char *data, int len)
     if (len <= 0) {
         return;
     }
+    if (memmem(data, len, "\"led\"", 5)) {
+        /* {"cmd":"led","on":true|false}  or  {"cmd":"led","auto":true} */
+        if (memmem(data, len, "auto", 4)) {
+            status_led_auto();
+            status_led_set_color(0, 30, 0); /* connected -> green status resumes */
+            ESP_LOGI(TAG, "cmd: led -> auto (status)");
+        } else if (memmem(data, len, "false", 5)) {
+            status_led_manual(false);
+            ESP_LOGI(TAG, "cmd: led -> off");
+        } else if (memmem(data, len, "true", 4)) {
+            status_led_manual(true);
+            ESP_LOGI(TAG, "cmd: led -> on");
+        } else {
+            ESP_LOGW(TAG, "cmd: led needs on:true/false or auto");
+        }
+        return;
+    }
     if (memmem(data, len, "\"reboot\"", 8)) {
         ESP_LOGW(TAG, "cmd: reboot");
         vTaskDelay(pdMS_TO_TICKS(500));

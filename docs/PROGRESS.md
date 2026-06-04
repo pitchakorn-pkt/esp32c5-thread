@@ -27,7 +27,7 @@
 | 3 | status LED (GPIO27 WS2812) สีตาม role | ✅ [VERIFIED] | `phase-3` |
 | 4 | SHT40 อ่าน T/RH (I2C 6/7, vTaskDelay(2)) | ✅ [VERIFIED] | `phase-4` |
 | 5 | MQTT over NAT64 connect + publish (เห็นใน MQTTX) | ✅ [VERIFIED] | `phase-5` |
-| 6 | CMD handler (sub **esp32c5/cmd/#** wildcard): reboot/device/status/read | ✅ [VERIFIED] | `phase-6` |
+| 6 | CMD handler (sub **esp32c5/cmd/#**): reboot/device/status/read + **led on/off/auto** | ✅ [VERIFIED] | `phase-6` |
 | 7 | Web provisioning + button | 🚧 next | — |
 | 8 | Hardening / polish | ⬜ todo | — |
 
