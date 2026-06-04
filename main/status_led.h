@@ -1,0 +1,38 @@
+/*
+ * ESP32-C5 Thread + MQTT — Phase 3: RGB status LED (WS2812 on GPIO27).
+ *
+ * Colour per Thread role:
+ *   disabled = red, detached = yellow, child = orange, router = green,
+ *   leader = blue.  (Phase 5 will override to green on MQTT connected.)
+ */
+
+#pragma once
+
+#include <stdint.h>
+
+#include "esp_err.h"
+#include "openthread/thread.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* 1 = run status_led_selftest() at boot (LED colour calibration aid; delays boot).
+ * 0 = production: LED just follows the Thread role. */
+#define STATUS_LED_SELFTEST 0
+
+esp_err_t status_led_init(void);
+
+/* Walk through all role colours once (red->yellow->orange->green->blue),
+ * naming each in the log. Lets a human calibrate the similar yellow/orange. */
+void status_led_selftest(void);
+
+/* Set the LED to the colour mapped to the given Thread role. */
+void status_led_set_role(otDeviceRole role);
+
+/* Raw colour override (used later for MQTT-connected indication). */
+void status_led_set_color(uint8_t r, uint8_t g, uint8_t b);
+
+#ifdef __cplusplus
+}
+#endif

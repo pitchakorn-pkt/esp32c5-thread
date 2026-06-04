@@ -25,6 +25,7 @@
 #include "esp_openthread_types.h"
 #include "esp_ot_config.h"
 #include "ot_examples_common.h"
+#include "status_led.h"
 #include "thread_join.h"
 
 #include "openthread/instance.h"
@@ -69,6 +70,12 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_vfs_eventfd_register(&eventfd_config));
+
+    status_led_init();
+#if STATUS_LED_SELFTEST
+    status_led_selftest(); // LED calibration aid; off by default (delays boot)
+#endif
+    status_led_set_role(OT_DEVICE_ROLE_DISABLED); // red until Thread comes up
 
 #if CONFIG_OPENTHREAD_CLI
     ot_console_start();

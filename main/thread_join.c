@@ -30,6 +30,7 @@
 #include "openthread/thread.h"
 #include "openthread/thread_ftd.h"
 
+#include "status_led.h"
 #include "thread_join.h"
 
 static const char *TAG = "thread_join";
@@ -84,6 +85,7 @@ static void on_state_changed(otChangedFlags flags, void *ctx)
     otInstance *inst = esp_openthread_get_instance();
     otDeviceRole role = otThreadGetDeviceRole(inst);
     ESP_LOGI(TAG, "role -> %s", otThreadDeviceRoleToString(role));
+    status_led_set_role(role);
 
     if (role == OT_DEVICE_ROLE_CHILD || role == OT_DEVICE_ROLE_ROUTER ||
         role == OT_DEVICE_ROLE_LEADER) {
