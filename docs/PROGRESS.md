@@ -25,8 +25,8 @@
 | 1 | Join (Joiner/PSKd) + extpanid validation + clear stale NVS ก่อน join | ✅ [VERIFIED] | `phase-1` |
 | 2 | Auto-rejoin จาก NVS (THREAD_FORCE_CLEAR 1→0, persist + rejoin) | ✅ [VERIFIED] | `phase-2` |
 | 3 | status LED (GPIO27 WS2812) สีตาม role | ✅ [VERIFIED] | `phase-3` |
-| 4 | SHT40 อ่าน T/RH (I2C 6/7, vTaskDelay(2)) | 🚧 next | — |
-| 5 | MQTT over NAT64 connect + publish | ⬜ todo | — |
+| 4 | SHT40 อ่าน T/RH (I2C 6/7, vTaskDelay(2)) | ✅ [VERIFIED] | `phase-4` |
+| 5 | MQTT over NAT64 connect + publish | 🚧 next | — |
 | 6 | CMD handler | ⬜ todo | — |
 | 7 | Web provisioning + button | ⬜ todo | — |
 | 8 | Hardening / polish | ⬜ todo | — |

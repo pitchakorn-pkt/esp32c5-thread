@@ -25,6 +25,7 @@
 #include "esp_openthread_types.h"
 #include "esp_ot_config.h"
 #include "ot_examples_common.h"
+#include "sht40.h"
 #include "status_led.h"
 #include "thread_join.h"
 
@@ -57,6 +58,22 @@ static void log_device_identity(void)
     }
 
     ESP_LOGI(TAG, "EUI64=%s role=%s", eui_str, otThreadDeviceRoleToString(role));
+}
+
+// Phase 4: read the SHT40 periodically and log it (MQTT publish arrives in Phase 5).
+static void sensor_task(void *arg)
+{
+    const TickType_t period = pdMS_TO_TICKS(5000);
+    while (true) {
+        float t = 0, rh = 0;
+        esp_err_t err = sht40_read(&t, &rh);
+        if (err == ESP_OK) {
+            ESP_LOGI(TAG, "SHT40: %.2f C, %.2f %%RH", t, rh);
+        } else {
+            ESP_LOGW(TAG, "SHT40 read failed: 0x%x", err);
+        }
+        vTaskDelay(period);
+    }
 }
 
 void app_main(void)
@@ -97,4 +114,11 @@ void app_main(void)
     // Bring Thread online: auto-rejoin from NVS if a dataset exists, else run Joiner.
     thread_join_start();
     ESP_LOGI(TAG, "Thread bring-up requested, waiting for attach");
+
+    // Phase 4: bring up the SHT40 and start periodic sensor reads.
+    if (sht40_init() == ESP_OK) {
+        xTaskCreate(sensor_task, "sensor", 4096, NULL, 3, NULL);
+    } else {
+        ESP_LOGW(TAG, "SHT40 init failed — sensor task not started");
+    }
 }
