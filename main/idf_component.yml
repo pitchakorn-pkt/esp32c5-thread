@@ -5,6 +5,9 @@ dependencies:
   # WS2812 RGB status LED driver (GPIO27).
   espressif/led_strip:
     version: "^3.0.0"
+  # esp-mqtt client (moved out of core IDF in v6.0).
+  espressif/mqtt:
+    version: "^1.0.0"
   # Provides ot_console_start() — ESP console wired to the OpenThread CLI.
   ot_examples_common:
     path: ${IDF_PATH}/examples/openthread/ot_common_components/ot_examples_common

@@ -25,6 +25,7 @@
 #include "esp_openthread_types.h"
 #include "esp_ot_config.h"
 #include "ot_examples_common.h"
+#include "mqtt_app.h"
 #include "sht40.h"
 #include "status_led.h"
 #include "thread_join.h"
@@ -72,6 +73,8 @@ static void sensor_task(void *arg)
         } else {
             ESP_LOGW(TAG, "SHT40 read failed: 0x%x", err);
         }
+        // Single SHT40 reader: hand the sample to MQTT (no-op until connected).
+        mqtt_app_publish_reading(t, rh, err == ESP_OK);
         vTaskDelay(period);
     }
 }
@@ -121,4 +124,7 @@ void app_main(void)
     } else {
         ESP_LOGW(TAG, "SHT40 init failed — sensor task not started");
     }
+
+    // Phase 5: MQTT over NAT64 — connects once attached, then sensor_task publishes.
+    mqtt_app_start();
 }

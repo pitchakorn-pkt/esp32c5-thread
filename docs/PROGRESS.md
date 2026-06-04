@@ -26,8 +26,8 @@
 | 2 | Auto-rejoin จาก NVS (THREAD_FORCE_CLEAR 1→0, persist + rejoin) | ✅ [VERIFIED] | `phase-2` |
 | 3 | status LED (GPIO27 WS2812) สีตาม role | ✅ [VERIFIED] | `phase-3` |
 | 4 | SHT40 อ่าน T/RH (I2C 6/7, vTaskDelay(2)) | ✅ [VERIFIED] | `phase-4` |
-| 5 | MQTT over NAT64 connect + publish | 🚧 next | — |
-| 6 | CMD handler | ⬜ todo | — |
+| 5 | MQTT over NAT64 connect + publish (เห็นใน MQTTX) | ✅ [VERIFIED] | `phase-5` |
+| 6 | CMD handler (sub esp32c5/cmd) | 🚧 next | — |
 | 7 | Web provisioning + button | ⬜ todo | — |
 | 8 | Hardening / polish | ⬜ todo | — |
 
@@ -39,6 +39,10 @@
 
 - **2026-06-04** Join method = **Joiner/PSKd primary** (กลับทิศจาก context2 Method B) — เพราะ OTBR ปลอมถูกถอดแล้ว.
 - **2026-06-04** Topic scheme = **อิง EUI64** แบบ Context.md (`Theard/{eui64}/Rps` + `/cmd`).
+- **2026-06-04** (Phase 5) เจ้าของเปลี่ยน topic publish เป็น **`esp32c5/data/aa/<eui64>`** (subscribe `esp32c5/data/aa/#`).
+- **2026-06-04** (Phase 5) **NAT64 root cause แก้แล้ว:** ส่ง IPv4 literal ตรง ๆ ให้ DNS64 hook synthesize
+  (ห้าม synthesize IPv6 เอง — สาเหตุที่ context2 ไม่เคยสำเร็จ). ดูกฎ #5 ใน CLAUDE.md.
+- **2026-06-04** payload = id/role/rloc/partition/net/ip[]/temp_c/rh_pct/cpu_temp/rssi(parent)/heap_free/heap_min/uptime.
 - **2026-06-04** **ตัด approve gate ออก** ตาม Context.md.
 - **2026-06-04** โค้ดเดิม = อ่าน reference แล้วเขียนใหม่ให้สะอาด (ไม่ก๊อป).
 
