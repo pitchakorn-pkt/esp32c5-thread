@@ -26,18 +26,11 @@
 #include "openthread/link.h"
 #include "openthread/thread.h"
 
+#include "config_store.h"
 #include "ext_led.h"
 #include "status_led.h"
 
-/* --- Deployment config (web provisioning replaces these in Phase 7) --- */
-#define MQTT_BROKER_URI  "mqtt://5.223.80.173"
-#define MQTT_PORT        1884
-#define MQTT_USERNAME    "test"
-#define MQTT_PASSWORD    "test"
-#define MQTT_TOPIC_BASE   "esp32c5/data/aa" /* pub topic = esp32c5/data/aa/<eui64> */
-#define MQTT_TOPIC_SUB    "esp32c5/cmd/#"   /* subscribe (wildcard: cmd + subtopics) */
-#define MQTT_TOPIC_CMD    "esp32c5/cmd"     /* prefix that marks a command message */
-#define ATTACH_POLL_US    (3LL * 1000 * 1000)
+#define ATTACH_POLL_US (3LL * 1000 * 1000)
 
 /*
  * NAT64 over Thread, the RIGHT way (iron rule #5):
@@ -63,9 +56,12 @@ static esp_timer_handle_t s_attach_timer;
 static temperature_sensor_handle_t s_cpu_temp;
 static bool s_started;
 static bool s_connected;
+static app_config_t s_cfg;
 static char s_eui64[17];
-static char s_client_id[24]; /* "esp32c5-" + first 6 EUI64 bytes */
-static char s_topic_pub[48];
+static char s_client_id[24];     /* "esp32c5-" + first 6 EUI64 bytes */
+static char s_topic_pub[96];     /* "<cfg.pub>/<eui64>" */
+static char s_topic_cmd[64];     /* "<cfg.sub>" — prefix that marks a command */
+static char s_topic_sub_wild[66]; /* "<cfg.sub>/#" — subscription */
 
 /* Latest SHT40 sample, cached so CMD handlers can re-publish without touching I2C
  * (the sensor task is the sole reader). */
@@ -226,14 +222,14 @@ static void mqtt_event_handler(void *args, esp_event_base_t base,
         ESP_LOGI(TAG, "CONNECTED to broker");
         s_connected = true;
         status_led_set_color(0, 30, 0); /* green: MQTT up */
-        esp_mqtt_client_subscribe(s_client, MQTT_TOPIC_SUB, 1);
+        esp_mqtt_client_subscribe(s_client, s_topic_sub_wild, 1);
         break;
     case MQTT_EVENT_DISCONNECTED:
         ESP_LOGW(TAG, "DISCONNECTED");
         s_connected = false;
         break;
     case MQTT_EVENT_SUBSCRIBED:
-        ESP_LOGI(TAG, "SUBSCRIBED to %s", MQTT_TOPIC_SUB);
+        ESP_LOGI(TAG, "SUBSCRIBED to %s", s_topic_sub_wild);
         break;
     case MQTT_EVENT_DATA:
         ESP_LOGI(TAG, "RX [%.*s] %.*s", event->topic_len, event->topic,
@@ -241,8 +237,8 @@ static void mqtt_event_handler(void *args, esp_event_base_t base,
         /* Wildcard sub: any topic under esp32c5/cmd[/...] is a command. The
          * subtopic (e.g. esp32c5/cmd/led) is available in event->topic for
          * future per-subtopic routing (LED on/off, etc.). */
-        if (event->topic_len >= (int)strlen(MQTT_TOPIC_CMD) &&
-            memcmp(event->topic, MQTT_TOPIC_CMD, strlen(MQTT_TOPIC_CMD)) == 0) {
+        if (event->topic_len >= (int)strlen(s_topic_cmd) &&
+            memcmp(event->topic, s_topic_cmd, strlen(s_topic_cmd)) == 0) {
             handle_command(event->data, event->data_len);
         }
         break;
@@ -268,19 +264,19 @@ static esp_err_t start_client(void)
         return ESP_ERR_INVALID_STATE;
     }
     ESP_LOGI(TAG, "NAT64 prefix available; connecting to broker %s:%d (via NAT64)",
-             MQTT_BROKER_URI, MQTT_PORT);
+             s_cfg.mqtt_uri, s_cfg.mqtt_port);
 
     esp_mqtt_client_config_t cfg = {
         .broker = {
             .address = {
-                .uri = MQTT_BROKER_URI,
-                .port = MQTT_PORT,
+                .uri = s_cfg.mqtt_uri,
+                .port = s_cfg.mqtt_port,
             },
         },
         .credentials = {
-            .username = MQTT_USERNAME,
+            .username = s_cfg.mqtt_username,
             .client_id = s_client_id,
-            .authentication = {.password = MQTT_PASSWORD},
+            .authentication = {.password = s_cfg.mqtt_password},
         },
         .session = {.keepalive = 30},
         .network = {.reconnect_timeout_ms = 5000, .timeout_ms = 10000},
@@ -316,8 +312,10 @@ static void attach_poll_cb(void *arg)
     }
 }
 
-void mqtt_app_start(void)
+void mqtt_app_start(const app_config_t *cfg)
 {
+    s_cfg = *cfg;
+
     uint8_t mac[8] = {0};
     if (esp_read_mac(mac, ESP_MAC_IEEE802154) != ESP_OK) {
         esp_read_mac(mac, ESP_MAC_EFUSE_FACTORY);
@@ -327,7 +325,9 @@ void mqtt_app_start(void)
     }
     snprintf(s_client_id, sizeof(s_client_id), "esp32c5-%02x%02x%02x%02x%02x%02x",
              mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-    snprintf(s_topic_pub, sizeof(s_topic_pub), "%s/%s", MQTT_TOPIC_BASE, s_eui64);
+    snprintf(s_topic_pub, sizeof(s_topic_pub), "%s/%s", s_cfg.mqtt_topic_pub, s_eui64);
+    snprintf(s_topic_cmd, sizeof(s_topic_cmd), "%s", s_cfg.mqtt_topic_sub);
+    snprintf(s_topic_sub_wild, sizeof(s_topic_sub_wild), "%s/#", s_cfg.mqtt_topic_sub);
 
     temperature_sensor_config_t tcfg = TEMPERATURE_SENSOR_CONFIG_DEFAULT(-10, 80);
     if (temperature_sensor_install(&tcfg, &s_cpu_temp) != ESP_OK ||

@@ -9,13 +9,15 @@
 
 #include <stdbool.h>
 
+#include "config_store.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* Start the MQTT subsystem. Returns immediately; an internal poll waits for the
- * device to attach (role child/router/leader) before connecting to the broker. */
-void mqtt_app_start(void);
+/* Start the MQTT subsystem with the provisioned config. Returns immediately; an
+ * internal poll waits for Thread attach before connecting to the broker. */
+void mqtt_app_start(const app_config_t *cfg);
 
 /* True while the MQTT client has an active connection to the broker. */
 bool mqtt_app_connected(void);

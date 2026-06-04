@@ -21,5 +21,8 @@
  *
  * Set THREAD_FORCE_CLEAR=1 in thread_join.c to wipe NVS and force a fresh join
  * every boot (Phase 1 debug behaviour).
+ *
+ * @param pskd  Joiner pre-shared key (from provisioned config) used when no
+ *              dataset is stored yet and a fresh commissioning is needed.
  */
-void thread_join_start(void);
+void thread_join_start(const char *pskd);

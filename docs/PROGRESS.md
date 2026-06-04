@@ -28,7 +28,7 @@
 | 4 | SHT40 อ่าน T/RH (I2C 6/7, vTaskDelay(2)) | ✅ [VERIFIED] | `phase-4` |
 | 5 | MQTT over NAT64 connect + publish (เห็นใน MQTTX) | ✅ [VERIFIED] | `phase-5` |
 | 6 | CMD handler (sub **esp32c5/cmd/#**): reboot/device/status/read + **led on/off (ext LED GPIO25)** | ✅ [VERIFIED] | `phase-6` |
-| 7 | Web provisioning + button | 🚧 next | — |
+| 7 | Web provisioning (SoftAP+captive portal) + button (re-provision/factory-reset) | ✅ [VERIFIED] | `phase-7` |
 | 8 | Hardening / polish | ⬜ todo | — |
 
 สถานะ: ⬜ todo · 🚧 in progress · ✅ [VERIFIED] (เจ้าของทดสอบผ่าน)
@@ -47,6 +47,14 @@
 - **2026-06-04** โค้ดเดิม = อ่าน reference แล้วเขียนใหม่ให้สะอาด (ไม่ก๊อป).
 
 ---
+
+## Notes
+
+- **NVS มี 2 ก้อนแยกกัน:** Thread dataset (OpenThread เขียนเอง) กับ app config (namespace `c5thread`).
+  boot → ถ้ามี dataset = auto-rejoin (ไม่ใช้ PSKd); ไม่มี = Joiner ด้วย PSKd จาก config. web provisioning เปลี่ยนแค่ app config.
+- **NVS namespace ต้องเป็น `c5thread`** (ไม่ใช่ `appcfg`) — เลี่ยงชนกับ NVS ที่เหลือจากโปรเจคเก่า esp32c5_ot_cli (`appcfg`/`proved` ทำให้ misread ว่า provisioned แล้ว).
+- button: กดค้าง 5-10s = re-provision (ล้างแค่ app config), 10s+ = factory reset (`nvs_flash_erase` ล้างหมดรวม dataset).
+- **flash ต้องเป็น 4MB + factory 0x300000** (binary ~1.6MB หลังรวม WiFi/httpd).
 
 ## Open items / blockers
 

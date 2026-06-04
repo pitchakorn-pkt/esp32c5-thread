@@ -35,9 +35,6 @@
 
 static const char *TAG = "thread_join";
 
-/* PSKd must match the OTBR commissioner: `commissioner joiner add <eui64> THREAD12` */
-#define JOINER_PSKD "THREAD12"
-
 /*
  * Debug switch: 1 = wipe NVS and force a fresh Joiner commissioning every boot
  * (Phase 1 behaviour). 0 = persist the dataset and auto-rejoin from NVS (Phase 2).
@@ -109,7 +106,7 @@ static void on_joiner_complete(otError err, void *ctx)
     }
 }
 
-void thread_join_start(void)
+void thread_join_start(const char *pskd)
 {
     otInstance *inst = esp_openthread_get_instance();
     if (inst == NULL) {
@@ -145,8 +142,8 @@ void thread_join_start(void)
         }
     } else {
         /* Fresh device -> commission via the Joiner. */
-        ESP_LOGI(TAG, "no dataset -> starting joiner (PSKd=%s)", JOINER_PSKD);
-        e = otJoinerStart(inst, JOINER_PSKD, NULL, "Espressif", "esp32c5", "1.0", NULL,
+        ESP_LOGI(TAG, "no dataset -> starting joiner (PSKd=%s)", pskd);
+        e = otJoinerStart(inst, pskd, NULL, "Espressif", "esp32c5", "1.0", NULL,
                           on_joiner_complete, NULL);
         if (e != OT_ERROR_NONE) {
             ESP_LOGE(TAG, "otJoinerStart failed: %s", otThreadErrorToString(e));
