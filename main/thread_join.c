@@ -21,6 +21,7 @@
 #include "esp_openthread.h"
 #include "esp_openthread_lock.h"
 
+#include "openthread/dataset.h"
 #include "openthread/error.h"
 #include "openthread/instance.h"
 #include "openthread/ip6.h"
@@ -37,10 +38,10 @@ static const char *TAG = "thread_join";
 #define JOINER_PSKD "THREAD12"
 
 /*
- * Phase 1 only: force a clean join every boot.
- * Set to 0 for Phase 2 (persist dataset in NVS and auto-rejoin on boot).
+ * Debug switch: 1 = wipe NVS and force a fresh Joiner commissioning every boot
+ * (Phase 1 behaviour). 0 = persist the dataset and auto-rejoin from NVS (Phase 2).
  */
-#define THREAD_FORCE_CLEAR 1
+#define THREAD_FORCE_CLEAR 0
 
 /* Iron rule #4: the only network we trust — extpanid 10adf4da3d0ec446 (OTBR_L). */
 static const otExtendedPanId TARGET_EXTPANID = {
@@ -106,7 +107,7 @@ static void on_joiner_complete(otError err, void *ctx)
     }
 }
 
-void thread_join_start(bool clear_stale_dataset)
+void thread_join_start(void)
 {
     otInstance *inst = esp_openthread_get_instance();
     if (inst == NULL) {
@@ -116,11 +117,11 @@ void thread_join_start(bool clear_stale_dataset)
 
     esp_openthread_lock_acquire(portMAX_DELAY);
 
-    if (clear_stale_dataset) {
-        /* Safe only while role is disabled (network auto-start off). */
-        otError e = otInstanceErasePersistentInfo(inst);
-        ESP_LOGW(TAG, "cleared stale persistent info: %s", otThreadErrorToString(e));
-    }
+#if THREAD_FORCE_CLEAR
+    /* Safe only while role is disabled (network auto-start off). */
+    otError ce = otInstanceErasePersistentInfo(inst);
+    ESP_LOGW(TAG, "FORCE_CLEAR: erased persistent info: %s", otThreadErrorToString(ce));
+#endif
 
     otError e = otSetStateChangedCallback(inst, on_state_changed, NULL);
     if (e != OT_ERROR_NONE) {
@@ -132,11 +133,22 @@ void thread_join_start(bool clear_stale_dataset)
         ESP_LOGE(TAG, "otIp6SetEnabled: %s", otThreadErrorToString(e));
     }
 
-    ESP_LOGI(TAG, "starting joiner (PSKd=%s)", JOINER_PSKD);
-    e = otJoinerStart(inst, JOINER_PSKD, NULL, "Espressif", "esp32c5", "1.0", NULL,
-                      on_joiner_complete, NULL);
-    if (e != OT_ERROR_NONE) {
-        ESP_LOGE(TAG, "otJoinerStart failed: %s", otThreadErrorToString(e));
+    if (otDatasetIsCommissioned(inst)) {
+        /* Phase 2: a dataset is already stored in NVS -> re-attach directly,
+         * no commissioner involved. extpanid is re-validated on attach. */
+        ESP_LOGI(TAG, "existing dataset in NVS -> auto-rejoin (no commissioner needed)");
+        e = otThreadSetEnabled(inst, true);
+        if (e != OT_ERROR_NONE) {
+            ESP_LOGE(TAG, "otThreadSetEnabled failed: %s", otThreadErrorToString(e));
+        }
+    } else {
+        /* Fresh device -> commission via the Joiner. */
+        ESP_LOGI(TAG, "no dataset -> starting joiner (PSKd=%s)", JOINER_PSKD);
+        e = otJoinerStart(inst, JOINER_PSKD, NULL, "Espressif", "esp32c5", "1.0", NULL,
+                          on_joiner_complete, NULL);
+        if (e != OT_ERROR_NONE) {
+            ESP_LOGE(TAG, "otJoinerStart failed: %s", otThreadErrorToString(e));
+        }
     }
 
     esp_openthread_lock_release();

@@ -23,8 +23,8 @@
 | — | repo init + CLAUDE.md + PROGRESS.md | ✅ done | `chore: init` |
 | 0 | Skeleton ot_cli (esp32c5) + EUI64, build+flash | ✅ [VERIFIED] | `phase-0` |
 | 1 | Join (Joiner/PSKd) + extpanid validation + clear stale NVS ก่อน join | ✅ [VERIFIED] | `phase-1` |
-| 2 | Auto-rejoin จาก NVS (THREAD_FORCE_CLEAR 1→0, persist + rejoin) | 🚧 next | — |
-| 3 | led_task + status LED (GPIO27) | ⬜ todo | — |
+| 2 | Auto-rejoin จาก NVS (THREAD_FORCE_CLEAR 1→0, persist + rejoin) | ✅ [VERIFIED] | `phase-2` |
+| 3 | status LED (GPIO27 WS2812) สีตาม role | 🚧 next | — |
 | 4 | sensor_publish_task + SHT40 (I2C 6/7) | ⬜ todo | — |
 | 5 | MQTT over NAT64 connect + publish | ⬜ todo | — |
 | 6 | CMD handler | ⬜ todo | — |

@@ -87,7 +87,7 @@ void app_main(void)
 
     log_device_identity();
 
-    // Phase 1: clear any stale dataset, then join the target network via Joiner/PSKd.
-    thread_join_start(true);
-    ESP_LOGI(TAG, "Phase 1: joiner started, waiting for commissioning + attach");
+    // Bring Thread online: auto-rejoin from NVS if a dataset exists, else run Joiner.
+    thread_join_start();
+    ESP_LOGI(TAG, "Thread bring-up requested, waiting for attach");
 }
