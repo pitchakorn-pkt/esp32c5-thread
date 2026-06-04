@@ -33,7 +33,8 @@
 #define MQTT_PORT        1883
 #define MQTT_USERNAME    "pupapump"
 #define MQTT_PASSWORD    "@PuPaPump"
-#define MQTT_TOPIC_BASE  "esp32c5/data/aa" /* topic = esp32c5/data/aa/<eui64> */
+#define MQTT_TOPIC_BASE  "esp32c5/data/aa" /* pub topic = esp32c5/data/aa/<eui64> */
+#define MQTT_TOPIC_SUB   "esp32c5/cmd"     /* CMD topic (Phase 6) */
 #define ATTACH_POLL_US    (3LL * 1000 * 1000)
 
 /*
@@ -64,6 +65,11 @@ static char s_eui64[17];
 static char s_client_id[24]; /* "esp32c5-" + first 6 EUI64 bytes */
 static char s_topic_pub[48];
 
+/* Latest SHT40 sample, cached so CMD handlers can re-publish without touching I2C
+ * (the sensor task is the sole reader). */
+static float s_last_t, s_last_rh;
+static bool s_last_valid;
+
 static otDeviceRole role_locked(void)
 {
     esp_openthread_lock_acquire(portMAX_DELAY);
@@ -85,7 +91,7 @@ static void format_ip6(const otIp6Address *a, char *out, size_t sz)
              (a->mFields.m8[14] << 8) | a->mFields.m8[15]);
 }
 
-void mqtt_app_publish_reading(float temp_c, float rh_pct, bool valid)
+static void publish_telemetry(void)
 {
     if (!s_connected) {
         return;
@@ -124,8 +130,8 @@ void mqtt_app_publish_reading(float temp_c, float rh_pct, bool valid)
     esp_openthread_lock_release();
 
     char sensor[64] = "\"temp_c\":null,\"rh_pct\":null";
-    if (valid) {
-        snprintf(sensor, sizeof(sensor), "\"temp_c\":%.2f,\"rh_pct\":%.2f", temp_c, rh_pct);
+    if (s_last_valid) {
+        snprintf(sensor, sizeof(sensor), "\"temp_c\":%.2f,\"rh_pct\":%.2f", s_last_t, s_last_rh);
     }
 
     char cpu[16] = "null";
@@ -159,6 +165,33 @@ void mqtt_app_publish_reading(float temp_c, float rh_pct, bool valid)
     ESP_LOGI(TAG, "pub id=%d %s -> %s", id, s_topic_pub, payload);
 }
 
+void mqtt_app_publish_reading(float temp_c, float rh_pct, bool valid)
+{
+    s_last_t = temp_c;
+    s_last_rh = rh_pct;
+    s_last_valid = valid;
+    publish_telemetry();
+}
+
+/* Handle a CMD JSON from MQTT_TOPIC_SUB. Tolerant substring match (no JSON parser). */
+static void handle_command(const char *data, int len)
+{
+    if (len <= 0) {
+        return;
+    }
+    if (memmem(data, len, "\"reboot\"", 8)) {
+        ESP_LOGW(TAG, "cmd: reboot");
+        vTaskDelay(pdMS_TO_TICKS(500));
+        esp_restart();
+    } else if (memmem(data, len, "\"device\"", 8) || memmem(data, len, "\"status\"", 8) ||
+               memmem(data, len, "\"read\"", 6)) {
+        ESP_LOGI(TAG, "cmd: publish telemetry on request");
+        publish_telemetry();
+    } else {
+        ESP_LOGW(TAG, "cmd: unrecognized payload (%.*s)", len, data);
+    }
+}
+
 static void mqtt_event_handler(void *args, esp_event_base_t base,
                                int32_t event_id, void *event_data)
 {
@@ -178,10 +211,22 @@ static void mqtt_event_handler(void *args, esp_event_base_t base,
         ESP_LOGI(TAG, "CONNECTED to broker");
         s_connected = true;
         status_led_set_color(0, 30, 0); /* green: MQTT up */
+        esp_mqtt_client_subscribe(s_client, MQTT_TOPIC_SUB, 1);
         break;
     case MQTT_EVENT_DISCONNECTED:
         ESP_LOGW(TAG, "DISCONNECTED");
         s_connected = false;
+        break;
+    case MQTT_EVENT_SUBSCRIBED:
+        ESP_LOGI(TAG, "SUBSCRIBED to %s", MQTT_TOPIC_SUB);
+        break;
+    case MQTT_EVENT_DATA:
+        ESP_LOGI(TAG, "RX [%.*s] %.*s", event->topic_len, event->topic,
+                 event->data_len, event->data);
+        if (event->topic_len == (int)strlen(MQTT_TOPIC_SUB) &&
+            memcmp(event->topic, MQTT_TOPIC_SUB, event->topic_len) == 0) {
+            handle_command(event->data, event->data_len);
+        }
         break;
     case MQTT_EVENT_ERROR:
         ESP_LOGE(TAG, "ERROR type=%d sock_errno=%d esp_tls_err=0x%x",
