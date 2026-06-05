@@ -33,6 +33,10 @@ esp_err_t config_save(const app_config_t *cfg); /* also marks provisioned */
 bool config_is_provisioned(void);
 esp_err_t config_reset(void);                   /* clears the config namespace */
 
+/* Persisted "clear Thread dataset on next boot" flag (MQTT "rejoin" command). */
+esp_err_t config_request_rejoin(void);
+bool config_take_rejoin(void); /* returns + clears the flag */
+
 #ifdef __cplusplus
 }
 #endif

@@ -11,6 +11,7 @@
 #include "esp_mac.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "nvs_flash.h"
 #include "driver/temperature_sensor.h"
 
 #include "mqtt_client.h"
@@ -190,7 +191,17 @@ static void handle_command(const char *data, int len)
         }
         return;
     }
-    if (memmem(data, len, "\"reboot\"", 8)) {
+    if (memmem(data, len, "\"rejoin\"", 8)) {
+        ESP_LOGW(TAG, "cmd: rejoin -> clear Thread dataset + reboot");
+        config_request_rejoin();
+        vTaskDelay(pdMS_TO_TICKS(500));
+        esp_restart();
+    } else if (memmem(data, len, "\"reset\"", 7)) {
+        ESP_LOGW(TAG, "cmd: reset -> factory reset (wipe NVS) + reboot");
+        nvs_flash_erase();
+        vTaskDelay(pdMS_TO_TICKS(500));
+        esp_restart();
+    } else if (memmem(data, len, "\"reboot\"", 8)) {
         ESP_LOGW(TAG, "cmd: reboot");
         vTaskDelay(pdMS_TO_TICKS(500));
         esp_restart();

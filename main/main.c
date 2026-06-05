@@ -149,7 +149,12 @@ void app_main(void)
     log_device_identity();
 
     // Auto-rejoin from NVS if a dataset exists, else run the Joiner with the PSKd.
-    thread_join_start(cfg.ot_pskd);
+    // An MQTT "rejoin" command sets a flag so we clear the dataset and join fresh.
+    bool force_clear = config_take_rejoin();
+    if (force_clear) {
+        ESP_LOGW(TAG, "rejoin requested -> clearing dataset before join");
+    }
+    thread_join_start(cfg.ot_pskd, force_clear);
     ESP_LOGI(TAG, "Thread bring-up requested, waiting for attach");
 
     if (sht40_init() == ESP_OK) {

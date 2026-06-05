@@ -14,6 +14,7 @@
 #define NS_NAME    "c5thread"
 #define KEY_BLOB   "cfg_v1"
 #define KEY_PROVED "proved"
+#define KEY_REJOIN "rejoin"
 
 static const char *TAG = "config_store";
 
@@ -96,4 +97,35 @@ esp_err_t config_reset(void)
     nvs_close(h);
     ESP_LOGW(TAG, "config erased");
     return ESP_OK;
+}
+
+esp_err_t config_request_rejoin(void)
+{
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NS_NAME, NVS_READWRITE, &h);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = nvs_set_u8(h, KEY_REJOIN, 1);
+    if (err == ESP_OK) {
+        err = nvs_commit(h);
+    }
+    nvs_close(h);
+    return err;
+}
+
+bool config_take_rejoin(void)
+{
+    nvs_handle_t h;
+    if (nvs_open(NS_NAME, NVS_READWRITE, &h) != ESP_OK) {
+        return false;
+    }
+    uint8_t flag = 0;
+    bool set = (nvs_get_u8(h, KEY_REJOIN, &flag) == ESP_OK) && (flag == 1);
+    if (set) {
+        nvs_erase_key(h, KEY_REJOIN);
+        nvs_commit(h);
+    }
+    nvs_close(h);
+    return set;
 }

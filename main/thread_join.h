@@ -19,10 +19,9 @@
  *   - no dataset             -> run the Joiner (PSKd) to commission fresh
  * In both cases the Extended PAN ID is validated after attach (iron rule #4).
  *
- * Set THREAD_FORCE_CLEAR=1 in thread_join.c to wipe NVS and force a fresh join
- * every boot (Phase 1 debug behaviour).
- *
- * @param pskd  Joiner pre-shared key (from provisioned config) used when no
- *              dataset is stored yet and a fresh commissioning is needed.
+ * @param pskd         Joiner pre-shared key (from config) used when no dataset
+ *                     is stored and a fresh commissioning is needed.
+ * @param force_clear  If true, erase the stored dataset first so the device
+ *                     re-commissions via the Joiner (MQTT "rejoin" / Phase 1).
  */
-void thread_join_start(const char *pskd);
+void thread_join_start(const char *pskd, bool force_clear);

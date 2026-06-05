@@ -35,12 +35,6 @@
 
 static const char *TAG = "thread_join";
 
-/*
- * Debug switch: 1 = wipe NVS and force a fresh Joiner commissioning every boot
- * (Phase 1 behaviour). 0 = persist the dataset and auto-rejoin from NVS (Phase 2).
- */
-#define THREAD_FORCE_CLEAR 0
-
 /* Iron rule #4: the only network we trust — extpanid 10adf4da3d0ec446 (OTBR_L). */
 static const otExtendedPanId TARGET_EXTPANID = {
     .m8 = {0x10, 0xad, 0xf4, 0xda, 0x3d, 0x0e, 0xc4, 0x46},
@@ -106,7 +100,7 @@ static void on_joiner_complete(otError err, void *ctx)
     }
 }
 
-void thread_join_start(const char *pskd)
+void thread_join_start(const char *pskd, bool force_clear)
 {
     otInstance *inst = esp_openthread_get_instance();
     if (inst == NULL) {
@@ -116,11 +110,11 @@ void thread_join_start(const char *pskd)
 
     esp_openthread_lock_acquire(portMAX_DELAY);
 
-#if THREAD_FORCE_CLEAR
-    /* Safe only while role is disabled (network auto-start off). */
-    otError ce = otInstanceErasePersistentInfo(inst);
-    ESP_LOGW(TAG, "FORCE_CLEAR: erased persistent info: %s", otThreadErrorToString(ce));
-#endif
+    if (force_clear) {
+        /* Safe only while role is disabled (network auto-start off). */
+        otError ce = otInstanceErasePersistentInfo(inst);
+        ESP_LOGW(TAG, "force-clear: erased persistent info: %s", otThreadErrorToString(ce));
+    }
 
     otError e = otSetStateChangedCallback(inst, on_state_changed, NULL);
     if (e != OT_ERROR_NONE) {
