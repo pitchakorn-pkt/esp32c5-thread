@@ -56,10 +56,14 @@ static void validate_attached_network(otInstance *inst)
 
     if (memcmp(cur->m8, TARGET_EXTPANID.m8, OT_EXT_PAN_ID_SIZE) == 0) {
         ESP_LOGI(TAG, "extpanid OK (%s) — attached to target OTBR_L", cur_str);
-        /* Iron rule #6: only AFTER a successful join, stop being router-eligible
-         * so we never spin up our own partition if we lose the parent. */
-        otError err = otThreadSetRouterEligible(inst, false);
-        ESP_LOGI(TAG, "router-eligible=false: %s", otThreadErrorToString(err));
+        /* REED: router-eligible so it CAN help the mesh (auto-promote to router
+         * when needed), but a low leader weight means it always yields to the
+         * OTBR on a partition merge — so it never permanently takes over.
+         * (iron rule #6: only set router eligibility AFTER a successful join.) */
+        otError err = otThreadSetRouterEligible(inst, true);
+        otThreadSetLocalLeaderWeight(inst, 1); /* default 64; OTBR wins merges */
+        ESP_LOGI(TAG, "router-eligible=true (REED), leader-weight=1: %s",
+                 otThreadErrorToString(err));
     } else {
         /* Iron rule #4: wrong network -> log ERROR, do not trust this dataset.
          * Phase 3 adds the fast red LED blink here. */
