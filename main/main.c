@@ -157,11 +157,12 @@ void app_main(void)
     thread_join_start(cfg.ot_pskd, force_clear);
     ESP_LOGI(TAG, "Thread bring-up requested, waiting for attach");
 
-    if (sht40_init() == ESP_OK) {
-        xTaskCreate(sensor_task, "sensor", 4096, NULL, 3, NULL);
-    } else {
-        ESP_LOGW(TAG, "SHT40 init failed — sensor task not started");
+    if (sht40_init() != ESP_OK) {
+        ESP_LOGW(TAG, "SHT40 init failed — telemetry will report null temp/rh");
     }
+    // Always run the publish task so the device stays visible on MQTT (role/stats)
+    // even if the SHT40 is missing — sensor fields just become null.
+    xTaskCreate(sensor_task, "sensor", 4096, NULL, 3, NULL);
 
     mqtt_app_start(&cfg); // connects after Thread attach, then sensor_task publishes
 }
