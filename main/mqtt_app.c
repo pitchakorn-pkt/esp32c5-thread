@@ -24,8 +24,10 @@
 #include "openthread/dataset.h"
 #include "openthread/instance.h"
 #include "openthread/ip6.h"
+#include "openthread/error.h"
 #include "openthread/link.h"
 #include "openthread/thread.h"
+#include "openthread/thread_ftd.h"
 
 #include "config_store.h"
 #include "ext_led.h"
@@ -181,6 +183,26 @@ static void handle_command(const char *data, int len)
         } else {
             ESP_LOGW(TAG, "cmd: led needs on:true/false");
         }
+        return;
+    }
+    if (memmem(data, len, "\"role\"", 6)) {
+        /* {"cmd":"role","set":"child|router|leader"} — force a Thread role. */
+        otInstance *inst = esp_openthread_get_instance();
+        const char *which = "?";
+        otError e = OT_ERROR_INVALID_ARGS;
+        esp_openthread_lock_acquire(portMAX_DELAY);
+        if (memmem(data, len, "leader", 6)) {
+            which = "leader"; /* disruptive: takes over the partition */
+            e = otThreadBecomeLeader(inst);
+        } else if (memmem(data, len, "router", 6)) {
+            which = "router";
+            e = otThreadBecomeRouter(inst);
+        } else if (memmem(data, len, "child", 5)) {
+            which = "child";
+            e = otThreadBecomeChild(inst);
+        }
+        esp_openthread_lock_release();
+        ESP_LOGW(TAG, "cmd: role -> %s (%s)", which, otThreadErrorToString(e));
         return;
     }
     if (memmem(data, len, "\"rejoin\"", 8)) {
