@@ -101,6 +101,23 @@ static void publish_telemetry(void)
     otDeviceRole role = otThreadGetDeviceRole(inst);
     uint16_t rloc = otThreadGetRloc16(inst);
     uint32_t partition = otThreadGetPartitionId(inst);
+    uint16_t panid = otLinkGetPanId(inst);
+    uint8_t channel = otLinkGetChannel(inst);
+
+    char ext_addr[17] = "";
+    const otExtAddress *ea = otLinkGetExtendedAddress(inst);
+    if (ea) {
+        for (int i = 0; i < OT_EXT_ADDRESS_SIZE; i++) {
+            snprintf(ext_addr + i * 2, 3, "%02x", ea->m8[i]);
+        }
+    }
+    char ext_panid[17] = "";
+    const otExtendedPanId *xp = otThreadGetExtendedPanId(inst);
+    if (xp) {
+        for (int i = 0; i < OT_EXT_PAN_ID_SIZE; i++) {
+            snprintf(ext_panid + i * 2, 3, "%02x", xp->m8[i]);
+        }
+    }
 
     int8_t parent_rssi = 0;
     bool have_rssi = (otThreadGetParentAverageRssi(inst, &parent_rssi) == OT_ERROR_NONE);
@@ -147,15 +164,17 @@ static void publish_telemetry(void)
     }
 
     int64_t uptime = esp_timer_get_time() / 1000000;
-    char payload[640];
+    char payload[768];
     int n = snprintf(payload, sizeof(payload),
-                     "{\"id\":\"%s\",\"role\":\"%s\",\"rloc\":\"0x%04x\","
-                     "\"partition\":\"0x%08lx\",\"net\":\"%s\",\"ip\":%s,"
-                     "%s,\"cpu_temp\":%s,\"rssi\":%s,"
+                     "{\"id\":\"%s\",\"eui64\":\"%s\",\"ext_addr\":\"%s\","
+                     "\"role\":\"%s\",\"rloc\":\"0x%04x\",\"partition\":\"0x%08lx\","
+                     "\"net\":\"%s\",\"panid\":\"0x%04x\",\"channel\":%u,\"ext_panid\":\"%s\","
+                     "\"ip\":%s,%s,\"cpu_temp\":%s,\"rssi\":%s,"
                      "\"heap_free\":%lu,\"heap_min\":%lu,\"uptime\":%lld}",
-                     s_client_id, otThreadDeviceRoleToString(role), rloc,
-                     (unsigned long)partition, net_name, ip_json,
-                     sensor, cpu, rssi,
+                     s_client_id, s_eui64, ext_addr,
+                     otThreadDeviceRoleToString(role), rloc, (unsigned long)partition,
+                     net_name, panid, channel, ext_panid,
+                     ip_json, sensor, cpu, rssi,
                      (unsigned long)esp_get_free_heap_size(),
                      (unsigned long)esp_get_minimum_free_heap_size(),
                      (long long)uptime);
