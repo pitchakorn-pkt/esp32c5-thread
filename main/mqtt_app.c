@@ -77,19 +77,6 @@ static otDeviceRole role_locked(void)
     return r;
 }
 
-static void format_ip6(const otIp6Address *a, char *out, size_t sz)
-{
-    snprintf(out, sz, "%x:%x:%x:%x:%x:%x:%x:%x",
-             (a->mFields.m8[0] << 8) | a->mFields.m8[1],
-             (a->mFields.m8[2] << 8) | a->mFields.m8[3],
-             (a->mFields.m8[4] << 8) | a->mFields.m8[5],
-             (a->mFields.m8[6] << 8) | a->mFields.m8[7],
-             (a->mFields.m8[8] << 8) | a->mFields.m8[9],
-             (a->mFields.m8[10] << 8) | a->mFields.m8[11],
-             (a->mFields.m8[12] << 8) | a->mFields.m8[13],
-             (a->mFields.m8[14] << 8) | a->mFields.m8[15]);
-}
-
 static void publish_telemetry(void)
 {
     if (!s_connected) {
@@ -129,20 +116,6 @@ static void publish_telemetry(void)
         net_name[sizeof(ds.mNetworkName.m8) - 1] = 0;
     }
 
-    char ip_json[320] = "[";
-    size_t ip_off = 1;
-    for (const otNetifAddress *addr = otIp6GetUnicastAddresses(inst);
-         addr != NULL && ip_off < sizeof(ip_json) - 48; addr = addr->mNext) {
-        char one[48];
-        format_ip6(&addr->mAddress, one, sizeof(one));
-        int w = snprintf(ip_json + ip_off, sizeof(ip_json) - ip_off,
-                         "%s\"%s\"", (ip_off > 1 ? "," : ""), one);
-        if (w > 0) {
-            ip_off += w;
-        }
-    }
-    ip_json[ip_off++] = ']';
-    ip_json[ip_off] = 0;
     esp_openthread_lock_release();
 
     char sensor[64] = "\"temp_c\":null,\"rh_pct\":null";
@@ -169,12 +142,12 @@ static void publish_telemetry(void)
                      "{\"id\":\"%s\",\"eui64\":\"%s\",\"ext_addr\":\"%s\","
                      "\"role\":\"%s\",\"rloc\":\"0x%04x\",\"partition\":\"0x%08lx\","
                      "\"net\":\"%s\",\"panid\":\"0x%04x\",\"channel\":%u,\"ext_panid\":\"%s\","
-                     "\"ip\":%s,%s,\"cpu_temp\":%s,\"rssi\":%s,"
+                     "%s,\"cpu_temp\":%s,\"rssi\":%s,"
                      "\"heap_free\":%lu,\"heap_min\":%lu,\"uptime\":%lld}",
                      s_client_id, s_eui64, ext_addr,
                      otThreadDeviceRoleToString(role), rloc, (unsigned long)partition,
                      net_name, panid, channel, ext_panid,
-                     ip_json, sensor, cpu, rssi,
+                     sensor, cpu, rssi,
                      (unsigned long)esp_get_free_heap_size(),
                      (unsigned long)esp_get_minimum_free_heap_size(),
                      (long long)uptime);
